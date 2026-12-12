@@ -1,7 +1,6 @@
 package com.voleycoach.app
 
 import android.Manifest
-import android.app.Activity
 import android.content.pm.PackageManager
 import android.os.Bundle
 import android.webkit.PermissionRequest
@@ -12,20 +11,25 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.TextView
+import androidx.activity.OnBackPressedCallback
+import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 
-class MainActivity : Activity() {
-    private lateinit var web: WebView
+class MainActivity : AppCompatActivity() {
+
+    private var web: WebView? = null
+    private var requestedCameraInResume = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
         try {
-            web = WebView(this)
-            setContentView(web)
+            val webView = WebView(this)
+            web = webView
+            setContentView(webView)
 
-            web.settings.apply {
+            webView.settings.apply {
                 javaScriptEnabled = true
                 domStorageEnabled = true
                 allowFileAccess = true
@@ -34,16 +38,17 @@ class MainActivity : Activity() {
                 mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
             }
 
-            web.webViewClient = object : WebViewClient() {
+            webView.webViewClient = object : WebViewClient() {
                 override fun onReceivedError(
                     view: WebView?,
                     request: WebResourceRequest?,
                     error: WebResourceError?
                 ) {
                     if (request?.isForMainFrame == true) {
-                        val msg = error?.description?.toString() ?: "Error desconocido al cargar"
+                        val desc = error?.description?.toString() ?: "Error al cargar index.html"
                         view?.loadData(
-                            "<h3>Error WebView</h3><p>$msg</p>",
+                            "<html><body style='font-family:sans-serif;padding:16px;'>" +
+                                "<h3>Error en WebView</h3><p>$desc</p></body></html>",
                             "text/html",
                             "UTF-8"
                         )
@@ -51,7 +56,7 @@ class MainActivity : Activity() {
                 }
             }
 
-            web.webChromeClient = object : WebChromeClient() {
+            webView.webChromeClient = object : WebChromeClient() {
                 override fun onPermissionRequest(request: PermissionRequest) {
                     runOnUiThread {
                         request.grant(request.resources)
@@ -59,24 +64,44 @@ class MainActivity : Activity() {
                 }
             }
 
-            if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
-                ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.CAMERA), 22)
-            }
+            onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+                override fun handleOnBackPressed() {
+                    val currentWeb = web
+                    if (currentWeb != null && currentWeb.canGoBack()) {
+                        currentWeb.goBack()
+                    } else {
+                        isEnabled = false
+                        onBackPressedDispatcher.onBackPressed()
+                    }
+                }
+            })
 
-            web.loadUrl("file:///android_asset/index.html")
+            webView.loadUrl("file:///android_asset/index.html")
         } catch (t: Throwable) {
-            val errorView = TextView(this)
-            errorView.text = "Error al iniciar: ${e.message}"
+            val errorView = TextView(this).apply {
+                text = "Fallo al iniciar: ${t.javaClass.simpleName}\n${t.localizedMessage ?: t.message ?: ""}"
+                setPadding(32, 64, 32, 32)
+            }
             setContentView(errorView)
         }
     }
 
-    @Deprecated("Deprecated in Java")
-    override fun onBackPressed() {
-        if (::web.isInitialized && web.canGoBack()) {
-            web.goBack()
-        } else {
-            super.onBackPressed()
+    override fun onResume() {
+        super.onResume()
+        try {
+            if (!requestedCameraInResume &&
+                ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED
+            ) {
+                requestedCameraInResume = true
+                ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.CAMERA), 22)
+            }
+        } catch (_: Throwable) {
         }
+    }
+
+    override fun onDestroy() {
+        web?.destroy()
+        web = null
+        super.onDestroy()
     }
 }
