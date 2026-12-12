@@ -26,5 +26,3 @@ Limitaciones:
 - El contador automático se basa en cambios de postura y puede equivocarse. Usa +1 toque/Deshacer para corregirlo.
 - La app requiere conexión para descargar MediaPipe. La voz depende de TTS del WebView/Android.
 - Valida las correcciones con tu entrenador y detén el ejercicio si aparece dolor.
-
-Este ZIP contiene el proyecto fuente, no un APK ya compilado.
