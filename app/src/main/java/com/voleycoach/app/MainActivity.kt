@@ -64,7 +64,7 @@ class MainActivity : Activity() {
             }
 
             web.loadUrl("file:///android_asset/index.html")
-        } catch (e: Exception) {
+        } catch (t: Throwable) {
             val errorView = TextView(this)
             errorView.text = "Error al iniciar: ${e.message}"
             setContentView(errorView)
