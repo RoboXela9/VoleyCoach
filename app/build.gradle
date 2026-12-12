@@ -1,0 +1,5 @@
+plugins { id 'com.android.application' version '8.7.3' }
+android { namespace 'com.voleycoach.app'; compileSdk 35
+ defaultConfig { applicationId 'com.voleycoach.app'; minSdk 26; targetSdk 35; versionCode 1; versionName '0.1' }
+}
+dependencies { implementation 'androidx.core:core-ktx:1.15.0' }
